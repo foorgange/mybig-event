@@ -32,6 +32,8 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public void update(User user) {
+        Map<String,Object> map = ThreadLocalUtil.get();
+        user.setId((Integer) map.get("id"));
         user.setUpdateTime(LocalDateTime.now());
 
         userMapper.update(user);

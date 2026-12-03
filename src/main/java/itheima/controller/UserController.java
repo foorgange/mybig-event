@@ -23,33 +23,31 @@ import java.util.concurrent.TimeUnit;
 @RequestMapping("/user")
 @Validated
 public class UserController {
+    private static final String PASSWORD_PATTERN = "^\\S{5,16}$";
+
     @Autowired
     private UserService userService;
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
 
     @PostMapping("/register")
-    public Result register(@Pattern(regexp = "^\\S{5,16}$") String username,@Pattern(regexp = "^\\S{5,16}$") String password){
-        if(username!=null && username.length()>=5 &&username.length()<=16
-        &&password!=null &&password.length()>=5&&password.length()<=16) {
-
-            User u = userService.findByUserName(username);
-            if (u == null) {
-                userService.register(username, password);
-                return Result.success();
-            } else {
-                return Result.error("用户名已被占用");
-            }
-        }else{
-            return Result.error("参数不合法，就地逮捕");
+    public Result register(@RequestParam @Pattern(regexp = PASSWORD_PATTERN) String username,
+                           @RequestParam @Pattern(regexp = PASSWORD_PATTERN) String password) {
+        User u = userService.findByUserName(username);
+        if (u == null) {
+            userService.register(username, password);
+            return Result.success();
         }
+        return Result.error("用户名已被占用");
     }
+
     @PostMapping("/login")
-    public Result<String> login(@Pattern(regexp = "^\\S{5,16}$") String username,@Pattern(regexp = "^\\S{5,16}$") String password){
-         User loginUser = userService.findByUserName(username);
-         if(loginUser==null){
-             return Result.error("用户名错了哦，你是盗号狗吗！");
-         }
+    public Result<String> login(@RequestParam @Pattern(regexp = PASSWORD_PATTERN) String username,
+                                @RequestParam @Pattern(regexp = PASSWORD_PATTERN) String password) {
+        User loginUser = userService.findByUserName(username);
+        if (loginUser == null) {
+            return Result.error("用户名错了哦，你是盗号狗吗！");
+        }
 
         if (Md5Util.getMD5String(password).equals(loginUser.getPassword())) {
             //登录成功
@@ -95,6 +93,9 @@ public class UserController {
 
         if (!StringUtils.hasLength(oldPwd) || !StringUtils.hasLength(newPwd) || !StringUtils.hasLength(rePwd)) {
             return Result.error("缺少必要的参数");
+        }
+        if (!newPwd.matches(PASSWORD_PATTERN)) {
+            return Result.error("新密码格式不正确");
         }
 
         //原密码是否正确

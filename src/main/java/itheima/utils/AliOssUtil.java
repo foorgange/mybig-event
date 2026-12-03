@@ -5,9 +5,11 @@ import com.aliyun.oss.OSS;
 import com.aliyun.oss.OSSClientBuilder;
 import com.aliyun.oss.OSSException;
 import com.aliyun.oss.model.PutObjectRequest;
-import com.aliyun.oss.model.PutObjectResult;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.InputStream;
+import java.net.URI;
 
 /**
  * 阿里云 OSS 上传工具。
@@ -16,6 +18,8 @@ import java.io.InputStream;
  * 请勿在源码中硬编码任何密钥。</p>
  */
 public class AliOssUtil {
+
+    private static final Logger log = LoggerFactory.getLogger(AliOssUtil.class);
 
     /** Endpoint 以华北 2（北京）为例，可通过环境变量覆盖。 */
     private static final String ENDPOINT = System.getenv().getOrDefault(
@@ -29,43 +33,26 @@ public class AliOssUtil {
             "OSS_BUCKET", "big-event");
 
     public static String uploadFile(String objectName, InputStream in) throws Exception {
-
         if (ACCESS_KEY_ID == null || ACCESS_KEY_ID.isEmpty()
                 || ACCESS_KEY_SECRET == null || ACCESS_KEY_SECRET.isEmpty()) {
             throw new IllegalStateException(
                     "未配置 OSS 访问凭证，请设置环境变量 OSS_ACCESS_KEY_ID 与 OSS_ACCESS_KEY_SECRET");
         }
 
-        // 创建 OSSClient 实例。
         OSS ossClient = new OSSClientBuilder().build(ENDPOINT, ACCESS_KEY_ID, ACCESS_KEY_SECRET);
-        String url = "";
         try {
-            // 创建 PutObjectRequest 对象。
             PutObjectRequest putObjectRequest = new PutObjectRequest(BUCKET_NAME, objectName, in);
-
-            // 上传文件。
-            PutObjectResult result = ossClient.putObject(putObjectRequest);
-            // url 组成: https://bucket名称.区域节点/objectName
-            url = "https://" + BUCKET_NAME + "."
-                    + ENDPOINT.substring(ENDPOINT.lastIndexOf("/") + 1) + "/" + objectName;
-        } catch (OSSException oe) {
-            System.out.println("Caught an OSSException, which means your request made it to OSS, "
-                    + "but was rejected with an error response for some reason.");
-            System.out.println("Error Message:" + oe.getErrorMessage());
-            System.out.println("Error Code:" + oe.getErrorCode());
-            System.out.println("Request ID:" + oe.getRequestId());
-            System.out.println("Host ID:" + oe.getHostId());
-        } catch (ClientException ce) {
-            System.out.println("Caught an ClientException, which means the client encountered "
-                    + "a serious internal problem while trying to communicate with OSS, "
-                    + "such as not being able to access the network.");
-            System.out.println("Error Message:" + ce.getMessage());
+            ossClient.putObject(putObjectRequest);
+            return "https://" + BUCKET_NAME + "." + URI.create(ENDPOINT).getHost() + "/" + objectName;
+        } catch (OSSException e) {
+            log.error("OSS upload failed, errorCode={}, requestId={}",
+                    e.getErrorCode(), e.getRequestId(), e);
+            throw e;
+        } catch (ClientException e) {
+            log.error("OSS upload failed", e);
+            throw e;
         } finally {
-            if (ossClient != null) {
-                ossClient.shutdown();
-            }
+            ossClient.shutdown();
         }
-
-        return url;
     }
 }

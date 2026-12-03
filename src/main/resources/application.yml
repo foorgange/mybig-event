@@ -11,6 +11,7 @@ spring:
       password: ${REDIS_PASSWORD:}
 
 mybatis:
+  mapper-locations: classpath*:com/itheima/mapper/*.xml
   configuration:
     map-underscore-to-camel-case: true #开启驼峰命名和下划线命名的自动转换
 server:

@@ -3,6 +3,7 @@ package itheima.service.impl;
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
 import itheima.mapper.ArticleMapper;
+import itheima.mapper.CategoryMapper;
 import itheima.pojo.Article;
 import itheima.pojo.PageBean;
 import itheima.service.ArticleService;
@@ -21,15 +22,22 @@ public class ArticleServiceImpl implements ArticleService {
     @Autowired
     private ArticleMapper articleMapper;
 
+    @Autowired
+    private CategoryMapper categoryMapper;
+
     @Override
-    public void add(Article article) {
+    public boolean add(Article article) {
+        Map<String,Object> map = ThreadLocalUtil.get();
+        Integer userId = (Integer) map.get("id");
+        if (categoryMapper.findById(article.getCategoryId(), userId) == null) {
+            return false;
+        }
 
         article.setCreateTime(LocalDateTime.now());
         article.setUpdateTime(LocalDateTime.now());
-       Map<String,Object> map = ThreadLocalUtil.get();
-       Integer userId = (Integer) map.get("id");
-       article.setCreateUser(userId);
+        article.setCreateUser(userId);
         articleMapper.add(article);
+        return true;
     }
 
     @Override

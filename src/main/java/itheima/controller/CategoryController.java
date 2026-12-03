@@ -30,18 +30,25 @@ public class CategoryController {
     @GetMapping("/detail")
     public Result<Category> detail(Integer id){
         Category c = categoryService.findById(id);
+        if (c == null) {
+            return Result.error("分类不存在或无权限操作");
+        }
         return Result.success(c);
     }
 
     @PutMapping
     public Result update(@RequestBody @Validated(Category.Update.class) Category category){
-        categoryService.update(category);
+        if (!categoryService.update(category)) {
+            return Result.error("分类不存在或无权限操作");
+        }
         return Result.success();
     }
 
     @DeleteMapping
     public Result delete(Integer id){
-        categoryService.deleteById(id);
+        if (!categoryService.deleteById(id)) {
+            return Result.error("分类不存在或无权限操作");
+        }
         return Result.success();
     }
 }

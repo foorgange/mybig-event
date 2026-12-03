@@ -38,18 +38,23 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public Category findById(Integer id) {
-        Category c = categoryMapper.findById(id);
-        return c;
+        Map<String,Object> map = ThreadLocalUtil.get();
+        Integer userId = (Integer) map.get("id");
+        return categoryMapper.findById(id, userId);
     }
 
     @Override
-    public void update(Category category) {
+    public boolean update(Category category) {
+        Map<String,Object> map = ThreadLocalUtil.get();
+        Integer userId = (Integer) map.get("id");
         category.setUpdateTime(LocalDateTime.now());
-        categoryMapper.update(category);
+        return categoryMapper.update(category, userId) > 0;
     }
 
     @Override
-    public void deleteById(Integer id) {
-        categoryMapper.deleteById(id);
+    public boolean deleteById(Integer id) {
+        Map<String,Object> map = ThreadLocalUtil.get();
+        Integer userId = (Integer) map.get("id");
+        return categoryMapper.deleteById(id, userId) > 0;
     }
 }
